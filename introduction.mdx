@@ -1,0 +1,81 @@
+---
+title: Introduction
+description: Illuminate your Discord presence with real-time API and WebSocket connections
+---
+
+Lantern makes it incredibly easy to reveal your live Discord status through a RESTful API and WebSocket connection. Whether you want to show your current Spotify track, gaming activity, or online status on your personal website — Lantern has you covered in under 10 seconds.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get up and running with the Lantern API in minutes
+  </Card>
+  <Card title="WebSocket Guide" icon="plug" href="/guides/websocket">
+    Connect to real-time presence updates via WebSocket
+  </Card>
+  <Card title="KV Storage" icon="database" href="/guides/kv-storage">
+    Store and retrieve custom key-value data per user
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore every endpoint with parameters and examples
+  </Card>
+</CardGroup>
+
+## What is Lantern?
+
+Lantern is a service that monitors Discord users' presence and exposes it through two interfaces:
+
+- **RESTful API** — Fetch user status, activities, Spotify data, and KV storage via HTTP
+- **WebSocket** — Subscribe to live presence updates as they happen
+
+Lantern is available as a hosted service at `lantern.rest` with no deployment required. It also supports self-hosting for full control over your infrastructure.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Real-time presence" icon="circle-dot">
+    Live Discord status including online/idle/dnd/offline with platform breakdown (desktop, mobile, web)
+  </Card>
+  <Card title="Spotify integration" icon="music">
+    Current track, artist, album, cover art, and playback timestamps in real time
+  </Card>
+  <Card title="SVG status cards" icon="image">
+    Embeddable status cards with customizable themes, border radius, and visibility toggles
+  </Card>
+  <Card title="KV Storage" icon="hard-drive">
+    Per-user key-value store accessible via API, WebSocket, and the Lantern Discord bot
+  </Card>
+  <Card title="Multi-user subscriptions" icon="users">
+    Monitor up to 50 users at once via REST or subscribe to multiple users via WebSocket
+  </Card>
+  <Card title="Self-hostable" icon="server">
+    Full self-hosting support with MongoDB, Discord bot, and minimal configuration
+  </Card>
+</CardGroup>
+
+## How it works
+
+Lantern runs a Discord bot that monitors presence events for users who have joined the Lantern server. When a user's status changes, Lantern updates its database and pushes the update to all WebSocket subscribers.
+
+```
+Discord → Lantern Bot → MongoDB → REST API / WebSocket → Your App
+```
+
+Once a user joins the Lantern Discord server, their status becomes available immediately at:
+
+```
+https://lantern.rest/api/v1/users/:discord_user_id
+```
+
+## Hosted vs self-hosted
+
+| Feature | Hosted (`lantern.rest`) | Self-hosted |
+|---|---|---|
+| Setup time | Instant | ~10 minutes |
+| Infrastructure | Managed | Your own servers |
+| Custom domain | No | Yes |
+| Data control | Shared | Full control |
+| Cost | Free | Infrastructure costs |
+
+<Note>
+  The hosted Lantern service requires users to join the Lantern Discord server so the bot can monitor their presence. Self-hosting lets you monitor users in your own server.
+</Note>

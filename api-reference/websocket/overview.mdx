@@ -1,0 +1,273 @@
+---
+title: 'WebSocket overview'
+description: 'Real-time Discord presence updates via WebSocket'
+---
+
+Lantern exposes a WebSocket endpoint for real-time Discord presence updates. Subscribe to one or more users and receive live presence changes, Spotify activity, and KV storage updates without polling.
+
+**Connection URL:** `wss://lantern.rest/socket`
+
+## Connection lifecycle
+
+<Steps>
+  <Step title="Connect to the WebSocket">
+    Open a WebSocket connection to `wss://lantern.rest/socket`.
+  </Step>
+  <Step title="Receive Opcode 1 HELLO">
+    The server immediately sends a `HELLO` payload containing `heartbeat_interval` (in milliseconds).
+
+    ```json
+    {
+      "t": "HELLO",
+      "op": 1,
+      "d": {
+        "heartbeat_interval": 10000
+      }
+    }
+    ```
+  </Step>
+  <Step title="Start your heartbeat interval">
+    Send `Opcode 4 HEARTBEAT` every `heartbeat_interval` milliseconds to keep the connection alive. If the server does not receive a heartbeat in time, it will disconnect you.
+  </Step>
+  <Step title="Send Opcode 2 INIT">
+    Subscribe to users immediately after receiving `HELLO`. You must send `INIT` within 5 seconds or the connection is closed.
+
+    See [Subscribing to users](#subscribing-to-users) below for payload examples.
+  </Step>
+  <Step title="Receive Opcode 3 INIT_ACK">
+    The server acknowledges your subscription and returns the current data for all subscribed users.
+
+    ```json
+    {
+      "t": "INIT_ACK",
+      "op": 3,
+      "d": {
+        // User data object (or array when subscribed to multiple users)
+      }
+    }
+    ```
+  </Step>
+  <Step title="Handle Opcode 6 PRESENCE_UPDATE">
+    Whenever a subscribed user updates their Discord presence, the server sends a `PRESENCE_UPDATE` event with the full updated user object.
+  </Step>
+  <Step title="Handle lifecycle events">
+    - `Opcode 7 USER_LEFT` — a subscribed user left the Lantern server.
+    - `Opcode 9 DISCONNECT` — the connection was terminated (e.g., all subscribed users left, or heartbeat timed out).
+  </Step>
+</Steps>
+
+## Connection example
+
+<CodeGroup>
+
+```typescript TypeScript
+const socket = new WebSocket('wss://lantern.rest/socket');
+
+let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
+
+socket.addEventListener('open', () => {
+  console.log('Connected to Lantern WebSocket');
+});
+
+socket.addEventListener('message', (event) => {
+  const payload = JSON.parse(event.data);
+
+  switch (payload.op) {
+    case 1: // HELLO
+      // Start heartbeat
+      heartbeatInterval = setInterval(() => {
+        socket.send(JSON.stringify({ op: 4 }));
+      }, payload.d.heartbeat_interval);
+
+      // Subscribe to a user
+      socket.send(JSON.stringify({
+        op: 2,
+        d: { user_id: '123456789012345678' }
+      }));
+      break;
+
+    case 3: // INIT_ACK
+      console.log('Subscribed. Initial user data:', payload.d);
+      break;
+
+    case 6: // PRESENCE_UPDATE
+      console.log('Presence updated:', payload.d);
+      break;
+
+    case 7: // USER_LEFT
+      console.log('User left:', payload.d.user_id);
+      break;
+
+    case 9: // DISCONNECT
+      console.log('Disconnected:', payload.d.reason);
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      break;
+  }
+});
+
+socket.addEventListener('close', () => {
+  if (heartbeatInterval) clearInterval(heartbeatInterval);
+});
+```
+
+```javascript JavaScript
+const socket = new WebSocket('wss://lantern.rest/socket');
+
+let heartbeatInterval = null;
+
+socket.addEventListener('open', () => {
+  console.log('Connected to Lantern WebSocket');
+});
+
+socket.addEventListener('message', (event) => {
+  const payload = JSON.parse(event.data);
+
+  switch (payload.op) {
+    case 1: // HELLO
+      heartbeatInterval = setInterval(() => {
+        socket.send(JSON.stringify({ op: 4 }));
+      }, payload.d.heartbeat_interval);
+
+      socket.send(JSON.stringify({
+        op: 2,
+        d: { user_id: '123456789012345678' }
+      }));
+      break;
+
+    case 3: // INIT_ACK
+      console.log('Subscribed. Initial user data:', payload.d);
+      break;
+
+    case 6: // PRESENCE_UPDATE
+      console.log('Presence updated:', payload.d);
+      break;
+
+    case 7: // USER_LEFT
+      console.log('User left:', payload.d.user_id);
+      break;
+
+    case 9: // DISCONNECT
+      console.log('Disconnected:', payload.d.reason);
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      break;
+  }
+});
+
+socket.addEventListener('close', () => {
+  if (heartbeatInterval) clearInterval(heartbeatInterval);
+});
+```
+
+</CodeGroup>
+
+## Subscribing to users
+
+You must include exactly one of `user_id` or `user_ids` in the `INIT` payload. You cannot send both.
+
+<Tabs>
+  <Tab title="Single user">
+    Subscribe to a specific user by their Discord ID.
+
+    ```json
+    {
+      "op": 2,
+      "d": {
+        "user_id": "123456789012345678"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Multiple users">
+    Subscribe to up to 50 users at once by passing an array of IDs.
+
+    ```json
+    {
+      "op": 2,
+      "d": {
+        "user_ids": ["123456789012345678", "234567890123456789"]
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="All users">
+    Subscribe to every user currently tracked by Lantern.
+
+    ```json
+    {
+      "op": 2,
+      "d": {
+        "user_id": "ALL"
+      }
+    }
+    ```
+
+    <Note>
+      The value must be exactly `"ALL"` (uppercase). Any other casing will not be recognized as an all-user subscription.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Dynamic subscribe and unsubscribe
+
+After the initial `INIT`, you can add or remove users from your subscription at any time without reconnecting.
+
+**Add users — Opcode 12 SUBSCRIBE**
+
+```json
+{
+  "op": 12,
+  "d": {
+    "user_id": "123456789012345678"
+  }
+}
+```
+
+On success, the server responds with `Opcode 13 SUBSCRIBE_ACK`.
+
+**Remove users — Opcode 14 UNSUBSCRIBE**
+
+```json
+{
+  "op": 14,
+  "d": {
+    "user_id": "123456789012345678"
+  }
+}
+```
+
+On success, the server responds with `Opcode 15 UNSUBSCRIBE_ACK`.
+
+<Warning>
+  If you unsubscribe from all users, the server sends `Opcode 9 DISCONNECT` and closes the connection. You must maintain at least one active subscription.
+</Warning>
+
+## KV storage updates
+
+If you are subscribed to a user and their KV storage changes (key created, updated, or deleted), the server sends `Opcode 10 STORAGE_UPDATE` with the user's full updated key-value map.
+
+```json
+{
+  "t": "STORAGE_UPDATE",
+  "op": 10,
+  "d": {
+    "key": "value"
+  }
+}
+```
+
+<Tip>
+  You can combine WebSocket presence monitoring with the [KV Storage REST API](/api-reference/storage/get-storage) for initial data and use `STORAGE_UPDATE` events to keep it current.
+</Tip>
+
+## Connection limits and disconnection reasons
+
+The server closes the connection and sends `Opcode 9 DISCONNECT` in these situations:
+
+| Reason | Description |
+| --- | --- |
+| `Connection timed out.` | No `INIT` was received within 5 seconds of connecting. |
+| `Invalid opcode.` | You sent an opcode the server does not recognise. |
+| `You are not allowed to send this opcode to the server.` | You sent a server-only opcode (e.g., `HELLO`, `PRESENCE_UPDATE`). |
+| `You require at least one user to be subscribed. Connection closed.` | Your subscription list became empty after an unsubscribe. |
+
+Errors that do not close the connection are returned as `Opcode 11 ERROR` with a descriptive message in `d`.

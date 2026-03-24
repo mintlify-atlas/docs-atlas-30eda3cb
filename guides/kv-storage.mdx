@@ -1,0 +1,311 @@
+---
+title: "KV storage"
+description: "Store and retrieve custom key-value data linked to your Discord user."
+---
+
+Lantern provides a simple key-value storage system tied to each Discord user. You can read and write data through the REST API, receive live updates via WebSocket, or manage your storage directly from Discord using the Lantern bot.
+
+## Use cases
+
+<CardGroup cols={2}>
+  <Card title="Website configuration" icon="sliders">
+    Store config values like color theme or layout preferences that your site reads at runtime.
+  </Card>
+  <Card title="Dynamic profile data" icon="user">
+    Publish dynamic information such as your current city, mood, or status message.
+  </Card>
+  <Card title="User preferences" icon="gear">
+    Persist user-specific settings that travel with your Discord identity.
+  </Card>
+  <Card title="Temporary data" icon="clock">
+    Use KV storage as lightweight ephemeral storage without running your own database.
+  </Card>
+</CardGroup>
+
+## Limits
+
+| Constraint | Limit |
+|------------|-------|
+| Key-value pairs per user | 512 |
+| Key format | Alphanumeric only (`a-z`, `A-Z`, `0-9`) |
+| Key length | 255 characters |
+| Value length | 30,000 characters |
+| Value type | String only (serialize objects as JSON strings) |
+
+## Getting an auth token
+
+Write operations (create, update, delete) require an `Authorization` header. You generate your token using the `/storage create token` command in any server where the Lantern bot is present.
+
+<Steps>
+  <Step title="Run the command in Discord">
+    In any Discord server where Lantern is present, run:
+    ```
+    /storage create token
+    ```
+    The bot replies with your token in an ephemeral message.
+  </Step>
+  <Step title="Copy the token">
+    The token is a base64-encoded string in the format `user_id:random_hex`. Copy it and store it somewhere safe — treat it like a password.
+  </Step>
+  <Step title="Include the token in API requests">
+    Pass the token in the `Authorization` request header:
+    ```
+    Authorization: <your-token>
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Your token grants write access to your KV storage. Do not expose it in client-side code or public repositories.
+</Warning>
+
+<Note>
+  If you lose your token, run `/storage get token` to retrieve it, or `/storage create token` again to rotate it.
+</Note>
+
+## REST API
+
+All KV storage endpoints are scoped to a Discord user ID.
+
+### List all pairs
+
+**GET** `/api/v1/users/:user_id/storage`
+
+Returns all key-value pairs for the specified user. No authorization required.
+
+<CodeGroup>
+
+```bash curl
+curl https://lantern.rest/api/v1/users/123456789012345678/storage
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage'
+);
+const data = await response.json();
+console.log(data);
+// { "theme": "dark", "location": "Berlin" }
+```
+
+</CodeGroup>
+
+**Response**
+```json
+{
+  "theme": "dark",
+  "location": "Berlin"
+}
+```
+
+---
+
+### Get a single key
+
+**GET** `/api/v1/users/:user_id/storage/:key`
+
+Returns the value for a specific key.
+
+<CodeGroup>
+
+```bash curl
+curl https://lantern.rest/api/v1/users/123456789012345678/storage/theme
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/theme'
+);
+const { value } = await response.json();
+console.log(value); // "dark"
+```
+
+</CodeGroup>
+
+**Response**
+```json
+{
+  "value": "dark"
+}
+```
+
+---
+
+### Create a key
+
+**PUT** `/api/v1/users/:user_id/storage/:key` — requires `Authorization` header
+
+Creates a new key-value pair. Returns an error if the key already exists.
+
+<CodeGroup>
+
+```bash curl
+curl -X PUT https://lantern.rest/api/v1/users/123456789012345678/storage/theme \
+  -H "Authorization: <your-token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "value": "dark" }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/theme',
+  {
+    method: 'PUT',
+    headers: {
+      'Authorization': '<your-token>',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ value: 'dark' })
+  }
+);
+const data = await response.json();
+console.log(data); // { "success": true }
+```
+
+</CodeGroup>
+
+**Response**
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### Update a key
+
+**PATCH** `/api/v1/users/:user_id/storage/:key` — requires `Authorization` header
+
+Updates the value of an existing key.
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH https://lantern.rest/api/v1/users/123456789012345678/storage/theme \
+  -H "Authorization: <your-token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "value": "light" }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/theme',
+  {
+    method: 'PATCH',
+    headers: {
+      'Authorization': '<your-token>',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ value: 'light' })
+  }
+);
+const data = await response.json();
+console.log(data); // { "success": true }
+```
+
+</CodeGroup>
+
+**Response**
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### Delete a key
+
+**DELETE** `/api/v1/users/:user_id/storage/:key` — requires `Authorization` header
+
+<CodeGroup>
+
+```bash curl
+curl -X DELETE https://lantern.rest/api/v1/users/123456789012345678/storage/theme \
+  -H "Authorization: <your-token>"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/theme',
+  {
+    method: 'DELETE',
+    headers: { 'Authorization': '<your-token>' }
+  }
+);
+const data = await response.json();
+console.log(data); // { "success": true }
+```
+
+</CodeGroup>
+
+**Response**
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### Delete all pairs
+
+**DELETE** `/api/v1/users/:user_id/storage` — requires `Authorization` header
+
+Removes every key-value pair for the user.
+
+<CodeGroup>
+
+```bash curl
+curl -X DELETE https://lantern.rest/api/v1/users/123456789012345678/storage \
+  -H "Authorization: <your-token>"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage',
+  {
+    method: 'DELETE',
+    headers: { 'Authorization': '<your-token>' }
+  }
+);
+const data = await response.json();
+console.log(data); // { "success": true }
+```
+
+</CodeGroup>
+
+**Response**
+```json
+{
+  "success": true
+}
+```
+
+## WebSocket storage updates
+
+When you are subscribed to a user via WebSocket and their storage changes, the server sends opcode 10 (`STORAGE_UPDATE`). The `d` field contains the **full user data object** (same shape as the REST API response), with the updated `storage` field reflecting the new state:
+
+```json
+{
+  "t": "STORAGE_UPDATE",
+  "op": 10,
+  "d": {
+    "metadata": { "id": "123456789012345678", "username": "example", "..." : "..." },
+    "status": "online",
+    "active_platforms": { "desktop": "online", "mobile": "offline", "web": "offline", "spotify": null },
+    "activities": [],
+    "storage": {
+      "theme": "dark",
+      "location": "Berlin"
+    },
+    "server_tag": null,
+    "last_seen_at": { "unix": null, "raw": null }
+  }
+}
+```
+
+This is sent for any create, update, or delete operation on the user's storage. Read the `d.storage` field to get the current key-value pairs.
+
+See the [WebSocket guide](/guides/websocket) for full connection setup instructions.

@@ -1,0 +1,101 @@
+---
+title: Authentication
+description: How to authenticate with the Lantern API
+---
+
+Most Lantern API endpoints are public and require no authentication. The only endpoints that require an `Authorization` header are the KV Storage **write** operations.
+
+## Public endpoints
+
+The following endpoints are open and require no token:
+
+- `GET /users` — fetch presence data for multiple users
+- `GET /users/{id}` — fetch presence data for a single user
+- `GET /users/{id}/storage` — read all key-value pairs for a user
+- `GET /users/{id}/storage/{key}` — read a single key-value pair
+
+## Authenticated endpoints
+
+The following endpoints require an `Authorization` header:
+
+- `DELETE /users/{id}/storage` — delete all key-value pairs
+- `PUT /users/{id}/storage/{key}` — create a key-value pair
+- `PATCH /users/{id}/storage/{key}` — update a key-value pair
+- `DELETE /users/{id}/storage/{key}` — delete a key-value pair
+
+<Warning>
+  Sending a write request to a storage endpoint without the `Authorization` header will result in a `401` or `403` response. Make sure your token matches the user ID in the path — tokens are per-user and per-storage.
+</Warning>
+
+## Getting a token
+
+Tokens are issued by the Lantern Discord bot. To get one:
+
+<Steps>
+  <Step title="Join the Lantern server">
+    Make sure your Discord account is being monitored by Lantern. You must be a member of the Lantern Discord server for the bot to see your presence.
+  </Step>
+  <Step title="Run the bot command">
+    In the Lantern Discord server, run the following slash command:
+
+    ```
+    /storage create token
+    ```
+
+    The bot will reply with a unique token scoped to your user account and storage.
+  </Step>
+  <Step title="Store the token securely">
+    Copy the token and store it somewhere safe — treat it like a password. The token is encrypted at rest, but you are responsible for keeping it secret on the client side.
+  </Step>
+</Steps>
+
+<Tip>
+  The token is tied to your Discord user ID. Only requests that include this token in the `Authorization` header can write to your storage. Anyone with your user ID can still *read* your storage without a token.
+</Tip>
+
+## Header format
+
+Include the token as a plain value in the `Authorization` header. There is no `Bearer` prefix.
+
+```http
+Authorization: your_token_here
+```
+
+## Example request
+
+The following example creates a key-value pair in storage for user `123456789012345678`:
+
+<CodeGroup>
+
+```bash curl
+curl -X PUT \
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/theme?value=dark' \
+  -H 'Authorization: your_token_here'
+```
+
+```javascript fetch
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/theme?value=dark',
+  {
+    method: 'PUT',
+    headers: {
+      Authorization: 'your_token_here'
+    }
+  }
+);
+
+const data = await response.json();
+// { "success": true }
+```
+
+</CodeGroup>
+
+## Security notes
+
+<Warning>
+  Keep your token secret. Anyone who obtains it can modify or delete your KV storage data. Do not expose it in client-side code, public repositories, or logs.
+</Warning>
+
+- Tokens are stored **encrypted** on the server using a 256-bit encryption secret.
+- A token is scoped to a single Discord user — it cannot be used to write to another user's storage.
+- If you believe your token has been compromised, run `/storage create token` again in the Lantern Discord server to regenerate it.

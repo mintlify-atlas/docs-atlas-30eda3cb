@@ -1,0 +1,79 @@
+---
+title: API Overview
+description: Overview of the Lantern REST API
+---
+
+The Lantern REST API lets you fetch real-time Discord presence data and manage per-user key-value storage. All endpoints are served over HTTPS from a single base URL.
+
+## Base URL
+
+```
+https://lantern.rest/api/v1
+```
+
+## Response format
+
+All endpoints return JSON unless you request an SVG image from `GET /users/{id}` using the `svg=1` query parameter, which returns an `image/svg+xml` response.
+
+Error responses always follow this shape:
+
+```json
+{
+  "error": "A human-readable error message."
+}
+```
+
+## Available resources
+
+<CardGroup cols={2}>
+  <Card title="Users" icon="user" href="/api-reference/users/get-users">
+    Fetch live Discord presence, activities, Spotify data, and platform status for one or more monitored users.
+  </Card>
+  <Card title="KV Storage" icon="database" href="/api-reference/storage/get-storage">
+    Read and write per-user key-value pairs. Write operations require an Authorization token.
+  </Card>
+</CardGroup>
+
+## Endpoint summary
+
+| Method | Path | Auth required | Description |
+|--------|------|:---:|-------------|
+| `GET` | `/users` | No | Fetch presence data for up to 50 users by ID |
+| `GET` | `/users/{id}` | No | Fetch presence data for a single user; optionally return an SVG card |
+| `GET` | `/users/{id}/storage` | No | Retrieve all key-value pairs for a user |
+| `DELETE` | `/users/{id}/storage` | Yes | Delete all key-value pairs for a user |
+| `GET` | `/users/{id}/storage/{key}` | No | Retrieve the value of a specific key |
+| `PUT` | `/users/{id}/storage/{key}` | Yes | Create a new key-value pair |
+| `PATCH` | `/users/{id}/storage/{key}` | Yes | Update the value of an existing key |
+| `DELETE` | `/users/{id}/storage/{key}` | Yes | Delete a specific key-value pair |
+
+## HTTP status codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | Request succeeded. Response body contains the requested data or `{ "success": true }` for write operations. |
+| `400` | Bad request. The request parameters are missing or invalid. Check the `error` field for details. |
+| `404` | Not found. The requested user is not monitored by Lantern, or the specified storage key does not exist. |
+| `500` | Internal server error. Something went wrong on the server. |
+
+## Rate limits
+
+<Note>
+  Lantern does not publicly document specific rate limit thresholds. The server serializes simultaneous write requests (PUT, PATCH, DELETE, POST) per unique combination of IP address, method, URL, and body — so duplicate concurrent writes are queued rather than rejected. If you encounter unexpected `500` responses under high write load, add a small delay between requests.
+</Note>
+
+## CORS
+
+All endpoints include `Access-Control-Allow-Origin: *`, so you can call the API directly from a browser or a client-side application without a proxy.
+
+## Limitations
+
+- You can request up to **50 users** in a single `GET /users` call.
+- KV Storage keys must be alphanumeric (`a-z`, `A-Z`, `0-9`), 1–255 characters.
+- KV Storage values are strings, 1–30,000 characters.
+- Each user can store up to **512 key-value pairs**.
+- Users must be monitored by the Lantern bot before their data is available.
+
+## Interactive documentation
+
+An interactive Swagger UI is available at `https://lantern.rest/docs` if you prefer to explore and test endpoints in a browser.

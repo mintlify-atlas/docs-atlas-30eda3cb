@@ -1,0 +1,98 @@
+{
+  "projectType": "api-service",
+  "projectName": "Lantern",
+  "projectDescription": "Lantern broadcasts your live Discord status through a RESTful API and WebSocket connection, enabling real-time presence integration for personal websites and applications.",
+  "theme": "sequoia",
+  "primaryColor": "#5c64f4",
+  "lightColor": "#acb4fc",
+  "darkColor": "#ffffff",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/websocket",
+              "guides/kv-storage",
+              "guides/self-hosting",
+              "guides/discord-bot"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api-reference/overview", "api-reference/authentication"]
+          },
+          {
+            "group": "Users",
+            "pages": [
+              "api-reference/users/get-users",
+              "api-reference/users/get-user"
+            ]
+          },
+          {
+            "group": "KV Storage",
+            "pages": [
+              "api-reference/storage/get-storage",
+              "api-reference/storage/delete-storage",
+              "api-reference/storage/get-storage-key",
+              "api-reference/storage/create-storage-key",
+              "api-reference/storage/update-storage-key",
+              "api-reference/storage/delete-storage-key"
+            ]
+          },
+          {
+            "group": "WebSocket",
+            "pages": ["api-reference/websocket/overview", "api-reference/websocket/opcodes"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time Discord presence via RESTful API at lantern.rest/api/v1/users/:id",
+    "WebSocket connection for live presence updates with heartbeat support",
+    "SVG status card generation with customizable themes and display options",
+    "Key-value storage system accessible via API, WebSocket, and Discord bot",
+    "Spotify integration showing current track, artist, album, and timestamps",
+    "Multi-user subscription support for monitoring multiple Discord users simultaneously",
+    "Self-hostable with MongoDB backend and Discord bot integration"
+  ],
+  "publicApiSurface": [
+    "GET /api/v1/users?user_ids[]",
+    "GET /api/v1/users/:id",
+    "GET /api/v1/users/:id?svg=1",
+    "GET /api/v1/users/:user_id/storage",
+    "DELETE /api/v1/users/:user_id/storage",
+    "GET /api/v1/users/:user_id/storage/:key",
+    "PUT /api/v1/users/:user_id/storage/:key",
+    "PATCH /api/v1/users/:user_id/storage/:key",
+    "DELETE /api/v1/users/:user_id/storage/:key",
+    "WebSocket wss://lantern.rest/socket",
+    "Opcode 1: HELLO",
+    "Opcode 2: INIT",
+    "Opcode 3: INIT_ACK",
+    "Opcode 4: HEARTBEAT",
+    "Opcode 5: HEARTBEAT_ACK",
+    "Opcode 6: PRESENCE_UPDATE",
+    "Opcode 7: USER_LEFT",
+    "Opcode 8: USER_JOINED",
+    "Opcode 9: DISCONNECT",
+    "Opcode 10: STORAGE_UPDATE",
+    "Opcode 11: ERROR",
+    "Opcode 12: SUBSCRIBE",
+    "Opcode 13: SUBSCRIBE_ACK",
+    "Opcode 14: UNSUBSCRIBE",
+    "Opcode 15: UNSUBSCRIBE_ACK"
+  ]
+}

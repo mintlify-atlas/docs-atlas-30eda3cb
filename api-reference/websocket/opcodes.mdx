@@ -1,0 +1,357 @@
+---
+title: 'Opcodes'
+description: 'Complete reference for all WebSocket opcodes'
+---
+
+Every WebSocket message has the following structure:
+
+```json
+{
+  "t": "OPCODE_NAME",  // string name of the opcode (server-sent only)
+  "op": 1,            // numeric opcode
+  "d": {}             // payload data (omitted when not applicable)
+}
+```
+
+<Note>
+  Client-sent messages do not include the `t` field. Only messages sent by the server include it.
+</Note>
+
+## Opcodes table
+
+| Opcode | Name | Direction | Description |
+| --- | --- | --- | --- |
+| 1 | `HELLO` | Server → Client | Sent immediately on connection. Contains `heartbeat_interval`. |
+| 2 | `INIT` | Client → Server | Subscribe to one or more users. Must be sent within 5 seconds of connecting. |
+| 3 | `INIT_ACK` | Server → Client | Acknowledges the subscription. Contains initial user data. |
+| 4 | `HEARTBEAT` | Client → Server | Keep-alive ping. Send on the interval specified in `HELLO`. |
+| 5 | `HEARTBEAT_ACK` | Server → Client | Acknowledges a heartbeat. |
+| 6 | `PRESENCE_UPDATE` | Server → Client | A subscribed user's Discord presence changed. |
+| 7 | `USER_LEFT` | Server → Client | A subscribed user left the Lantern server. |
+| 8 | `USER_JOINED` | Server → Client | A new user joined the Lantern server. |
+| 9 | `DISCONNECT` | Server → Client | Connection terminated. Contains a reason. |
+| 10 | `STORAGE_UPDATE` | Server → Client | A subscribed user's KV storage changed. |
+| 11 | `ERROR` | Server → Client | An error occurred. Connection remains open. |
+| 12 | `SUBSCRIBE` | Client → Server | Add users to an existing subscription. |
+| 13 | `SUBSCRIBE_ACK` | Server → Client | Acknowledges a subscribe request. |
+| 14 | `UNSUBSCRIBE` | Client → Server | Remove users from an existing subscription. |
+| 15 | `UNSUBSCRIBE_ACK` | Server → Client | Acknowledges an unsubscribe request. |
+
+---
+
+## Server-sent opcodes
+
+These opcodes are sent by the server. Your client should handle each one.
+
+<AccordionGroup>
+  <Accordion title="Opcode 1 — HELLO">
+    Sent immediately when a client connects. Contains the `heartbeat_interval` the client should use to send periodic heartbeats.
+
+    ```json
+    {
+      "t": "HELLO",
+      "op": 1,
+      "d": {
+        "heartbeat_interval": 10000
+      }
+    }
+    ```
+
+    | Field | Type | Description |
+    | --- | --- | --- |
+    | `heartbeat_interval` | number | Milliseconds between heartbeat sends. |
+  </Accordion>
+
+  <Accordion title="Opcode 3 — INIT_ACK">
+    Sent after the server processes your `INIT` message. The `d` field contains the current data for all subscribed users. When subscribed to a single user, `d` is an object. When subscribed to multiple users, `d` is an array.
+
+    ```json
+    {
+      "t": "INIT_ACK",
+      "op": 3,
+      "d": {
+        // User data object, or array of user data objects
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 5 — HEARTBEAT_ACK">
+    Sent in response to every `HEARTBEAT` the client sends. No data payload.
+
+    ```json
+    {
+      "t": "HEARTBEAT_ACK",
+      "op": 5
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 6 — PRESENCE_UPDATE">
+    Sent when a subscribed user's Discord presence changes. Contains the full updated user object. When subscribed to multiple users, the `d` field is an array.
+
+    ```json
+    {
+      "t": "PRESENCE_UPDATE",
+      "op": 6,
+      "d": {
+        // Updated user data object, or array of user data objects
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 7 — USER_LEFT">
+    Sent when a subscribed user leaves the Lantern server. If this was the last subscribed user, the server follows with `Opcode 9 DISCONNECT`.
+
+    ```json
+    {
+      "t": "USER_LEFT",
+      "op": 7,
+      "d": {
+        "user_id": "123456789012345678"
+      }
+    }
+    ```
+
+    | Field | Type | Description |
+    | --- | --- | --- |
+    | `user_id` | string | Discord ID of the user that left. |
+  </Accordion>
+
+  <Accordion title="Opcode 8 — USER_JOINED">
+    Sent when a new user joins the Lantern server and you are subscribed to all users (`user_id: "ALL"`). Contains the new user's data.
+
+    ```json
+    {
+      "t": "USER_JOINED",
+      "op": 8,
+      "d": {
+        // User data object
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 9 — DISCONNECT">
+    Sent when the server closes the connection. Always contains a `reason` string. The WebSocket is closed immediately after this message.
+
+    ```json
+    {
+      "t": "DISCONNECT",
+      "op": 9,
+      "d": {
+        "reason": "Connection timed out."
+      }
+    }
+    ```
+
+    | Field | Type | Description |
+    | --- | --- | --- |
+    | `reason` | string | Human-readable explanation for the disconnection. |
+
+    Common reasons:
+    - `Connection timed out.` — no `INIT` received within 5 seconds.
+    - `You require at least one user to be subscribed. Connection closed.` — subscription list is empty.
+  </Accordion>
+
+  <Accordion title="Opcode 10 — STORAGE_UPDATE">
+    Sent when a subscribed user's KV storage is created, updated, or deleted. The `d` field is the full user data object (same structure as the REST API response). Read `d.storage` to get the updated key-value pairs.
+
+    ```json
+    {
+      "t": "STORAGE_UPDATE",
+      "op": 10,
+      "d": {
+        "metadata": { "id": "123456789012345678", "username": "example" },
+        "status": "online",
+        "active_platforms": { "desktop": "online", "mobile": "offline", "web": "offline", "spotify": null },
+        "activities": [],
+        "storage": { "key": "value" },
+        "server_tag": null,
+        "last_seen_at": { "unix": null, "raw": null }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 11 — ERROR">
+    Sent when the server encounters a non-fatal error processing a client message. The connection remains open.
+
+    ```json
+    {
+      "t": "ERROR",
+      "op": 11,
+      "d": "Something went wrong."
+    }
+    ```
+
+    | Field | Type | Description |
+    | --- | --- | --- |
+    | `d` | string | Human-readable error message. |
+  </Accordion>
+
+  <Accordion title="Opcode 13 — SUBSCRIBE_ACK">
+    Sent in response to a successful `SUBSCRIBE` request. No data payload.
+
+    ```json
+    {
+      "t": "SUBSCRIBE_ACK",
+      "op": 13
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 15 — UNSUBSCRIBE_ACK">
+    Sent in response to a successful `UNSUBSCRIBE` request. No data payload.
+
+    ```json
+    {
+      "t": "UNSUBSCRIBE_ACK",
+      "op": 15
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Client-sent opcodes
+
+These opcodes are sent by your client. The `t` field is not required.
+
+<AccordionGroup>
+  <Accordion title="Opcode 2 — INIT">
+    Subscribes to users. Must be sent within 5 seconds of receiving `HELLO`. Provide exactly one of `user_id` or `user_ids`.
+
+    <Tabs>
+      <Tab title="Single user">
+        ```json
+        {
+          "op": 2,
+          "d": {
+            "user_id": "123456789012345678"
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Multiple users">
+        ```json
+        {
+          "op": 2,
+          "d": {
+            "user_ids": ["123456789012345678", "234567890123456789"]
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="All users">
+        ```json
+        {
+          "op": 2,
+          "d": {
+            "user_id": "ALL"
+          }
+        }
+        ```
+      </Tab>
+    </Tabs>
+
+    | Field | Type | Required | Description |
+    | --- | --- | --- | --- |
+    | `user_id` | string | One of | A single Discord user ID, or `"ALL"` to subscribe to all users. Min 3, max 19 characters. |
+    | `user_ids` | string[] | One of | An array of Discord user IDs. Min 3, max 19 characters each. |
+  </Accordion>
+
+  <Accordion title="Opcode 4 — HEARTBEAT">
+    Sent at the interval specified in `HELLO` to keep the connection alive. No data payload required.
+
+    ```json
+    {
+      "op": 4
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Opcode 12 — SUBSCRIBE">
+    Adds one or more users to your subscription after the initial `INIT`. Uses the same payload shape as `INIT`.
+
+    <Note>
+      You cannot use `SUBSCRIBE` if you are already subscribed to all users (`user_id: "ALL"`).
+    </Note>
+
+    <Tabs>
+      <Tab title="Single user">
+        ```json
+        {
+          "op": 12,
+          "d": {
+            "user_id": "123456789012345678"
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Multiple users">
+        ```json
+        {
+          "op": 12,
+          "d": {
+            "user_ids": ["123456789012345678", "234567890123456789"]
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="All users">
+        ```json
+        {
+          "op": 12,
+          "d": {
+            "user_id": "ALL"
+          }
+        }
+        ```
+      </Tab>
+    </Tabs>
+  </Accordion>
+
+  <Accordion title="Opcode 14 — UNSUBSCRIBE">
+    Removes one or more users from your subscription. If the subscription list becomes empty, the server disconnects you.
+
+    <Warning>
+      Cannot be used when subscribed to all users (`user_id: "ALL"`). Unsubscribing from all users closes the connection.
+    </Warning>
+
+    <Tabs>
+      <Tab title="Single user">
+        ```json
+        {
+          "op": 14,
+          "d": {
+            "user_id": "123456789012345678"
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Multiple users">
+        ```json
+        {
+          "op": 14,
+          "d": {
+            "user_ids": ["123456789012345678", "234567890123456789"]
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="All users">
+        ```json
+        {
+          "op": 14,
+          "d": {
+            "user_id": "ALL"
+          }
+        }
+        ```
+      </Tab>
+    </Tabs>
+  </Accordion>
+</AccordionGroup>

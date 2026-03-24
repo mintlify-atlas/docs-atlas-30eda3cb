@@ -1,0 +1,115 @@
+---
+title: "Update storage key"
+description: "Update the value of an existing key in a user's KV storage."
+---
+
+<Note>
+  The key must already exist. To create a new key, use [Create storage key](/api-reference/storage/create-storage-key) instead.
+</Note>
+
+## Endpoint
+
+`PATCH /api/v1/users/:user_id/storage/:key`
+
+## Authentication
+
+<ParamField header="Authorization" type="string" required>
+  The KV storage token for the user. Obtain this token from the Lantern bot using the `/storage create token` command.
+</ParamField>
+
+## Path parameters
+
+<ParamField path="user_id" type="string" required>
+  The Discord user ID whose key-value pair will be updated. Must be 17–19 numeric characters.
+</ParamField>
+
+<ParamField path="key" type="string" required>
+  The key to update. Must be alphanumeric (`a-z`, `A-Z`, `0-9`) and between 1 and 255 characters.
+</ParamField>
+
+## Body parameters
+
+<ParamField body="value" type="string" required>
+  The new value to assign to the key. Must not exceed 30,000 characters.
+</ParamField>
+
+## Request examples
+
+<CodeGroup>
+
+```bash cURL
+curl --request PATCH \
+  --url 'https://lantern.rest/api/v1/users/123456789012345678/storage/myKey' \
+  --header 'Authorization: YOUR_KV_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{"value":"newValue"}'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users/123456789012345678/storage/myKey',
+  {
+    method: 'PATCH',
+    headers: {
+      'Authorization': 'YOUR_KV_TOKEN',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ value: 'newValue' })
+  }
+);
+
+const data = await response.json();
+console.log(data);
+```
+
+</CodeGroup>
+
+## Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the key's value has been updated successfully.
+</ResponseField>
+
+```json Example response
+{
+  "success": true
+}
+```
+
+## Error responses
+
+| Status | Description |
+| ------ | ----------- |
+| `401`  | The `Authorization` header is missing or the token is invalid. |
+| `404`  | The user is not monitored by Lantern, the user has no storage, or the key does not exist. |
+| `400`  | The key or value exceeds the allowed length limits. |
+
+```json 401 — Unauthorized
+{
+  "error": "Unauthorized."
+}
+```
+
+```json 404 — User not monitored
+{
+  "error": "User 123456789012345678 is not being monitored by Lantern."
+}
+```
+
+```json 404 — Key not found
+{
+  "error": "Key myKey does not exist in the storage."
+}
+```
+
+```json 400 — Key too long
+{
+  "error": "Key must be between 1 and 255 characters long."
+}
+```
+
+```json 400 — Value too long
+{
+  "error": "Value must be between 1 and 30000 characters long."
+}
+```

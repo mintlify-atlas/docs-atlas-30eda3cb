@@ -1,0 +1,163 @@
+---
+title: "Discord bot"
+description: "Use the Lantern Discord bot to manage your KV storage from inside Discord."
+---
+
+The Lantern Discord bot serves two purposes:
+
+1. **Presence monitoring** — it listens to the Discord gateway for presence changes in the configured server and keeps the Lantern database up to date in real time.
+2. **KV storage management** — it exposes slash commands so you can read and write your key-value storage directly from Discord, without touching the REST API.
+
+## Using the hosted bot
+
+The hosted instance of Lantern monitors the official Lantern Discord server. To have your presence tracked, you must be a member of that server. Once you join, Lantern automatically begins tracking your status and activities — no further configuration is needed.
+
+<Note>
+  Only members of the Lantern server are tracked by the hosted instance. If you want to monitor members of your own server, you need to [self-host Lantern](/guides/self-hosting).
+</Note>
+
+## KV storage commands
+
+All storage commands are scoped to your own Discord account. Replies are ephemeral when used inside a server (only you can see them).
+
+### Token management
+
+<AccordionGroup>
+  <Accordion title="/storage create token">
+    Generates a new API token for your KV storage. Use this token as the `Authorization` header when calling the KV storage REST API.
+
+    ```
+    /storage create token
+    ```
+
+    The bot replies with your token. Keep it private — it grants write access to your storage.
+
+    If you already have a token, running this command replaces it with a new one.
+  </Accordion>
+
+  <Accordion title="/storage get token">
+    Retrieves your existing token.
+
+    ```
+    /storage get token
+    ```
+
+    If you have not created a token yet, run `/storage create token` first.
+  </Accordion>
+</AccordionGroup>
+
+### Managing data
+
+<AccordionGroup>
+  <Accordion title="/storage create data">
+    Creates a new key-value pair in your storage.
+
+    ```
+    /storage create data key:<key> value:<value>
+    ```
+
+    | Option | Description |
+    |--------|-------------|
+    | `key` | Alphanumeric key, up to 255 characters. |
+    | `value` | String value, up to 30,000 characters. |
+
+    You must have run `/storage create token` at least once before creating data. The command returns an error if you haven't.
+  </Accordion>
+
+  <Accordion title="/storage get data">
+    Retrieves the value for a specific key.
+
+    ```
+    /storage get data key:<key>
+    ```
+
+    The key option supports autocomplete — Discord will suggest your existing keys as you type.
+  </Accordion>
+
+  <Accordion title="/storage update data">
+    Updates the value of an existing key.
+
+    ```
+    /storage update data key:<key> value:<new-value>
+    ```
+
+    The key option supports autocomplete.
+  </Accordion>
+
+  <Accordion title="/storage delete data">
+    Deletes a single key-value pair.
+
+    ```
+    /storage delete data key:<key>
+    ```
+
+    The key option supports autocomplete. If deleting the key leaves your storage empty, the storage record is removed.
+  </Accordion>
+</AccordionGroup>
+
+### Viewing and resetting storage
+
+<AccordionGroup>
+  <Accordion title="/storage list">
+    Lists all key-value pairs in your storage.
+
+    ```
+    /storage list
+    ```
+
+    The bot formats the output as JSON. If the data exceeds Discord's message length limit, it is attached as a `kv-storage.json` file.
+  </Accordion>
+
+  <Accordion title="/storage reset">
+    Deletes all key-value pairs in your storage. This action requires confirmation.
+
+    ```
+    /storage reset
+    ```
+
+    The bot presents **Confirm** and **Cancel** buttons. Press **Confirm** to permanently delete all your stored data.
+
+    <Warning>
+      This action cannot be undone. All key-value pairs are permanently deleted.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## General commands
+
+| Command | Description |
+|---------|-------------|
+| `/ping` | Returns the bot's current WebSocket latency in milliseconds. |
+
+## Command overview
+
+<CardGroup cols={2}>
+  <Card title="/storage create token" icon="key">
+    Generate an API token for REST access to your KV storage.
+  </Card>
+  <Card title="/storage get token" icon="eye">
+    Retrieve your existing API token.
+  </Card>
+  <Card title="/storage create data" icon="plus">
+    Add a new key-value pair to your storage.
+  </Card>
+  <Card title="/storage get data" icon="magnifying-glass">
+    Look up the value for a specific key.
+  </Card>
+  <Card title="/storage update data" icon="pen">
+    Change the value of an existing key.
+  </Card>
+  <Card title="/storage delete data" icon="trash">
+    Remove a single key from your storage.
+  </Card>
+  <Card title="/storage list" icon="list">
+    View all keys and values in your storage.
+  </Card>
+  <Card title="/storage reset" icon="rotate-left">
+    Delete all key-value pairs (with confirmation).
+  </Card>
+</CardGroup>
+
+## Self-hosting the bot
+
+If you want Lantern to monitor your own Discord server, follow the [self-hosting guide](/guides/self-hosting). The bot is bundled with the Lantern server — there is no separate deployment.

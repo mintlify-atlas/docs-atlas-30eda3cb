@@ -1,0 +1,160 @@
+---
+title: "Self-hosting"
+description: "Run your own instance of Lantern on your own infrastructure."
+---
+
+Lantern is ready to use at `lantern.rest` with no setup required. If you prefer to run your own instance — for privacy, customization, or to monitor your own Discord server — this guide walks you through the full setup.
+
+## Prerequisites
+
+Install the following tools before you start:
+
+<CardGroup cols={2}>
+  <Card title="Node.js v21.x" icon="node-js" href="https://nodejs.org/en/download/">
+    Version 22.x is not supported. Use v21.x.
+  </Card>
+  <Card title="pnpm" icon="box" href="https://pnpm.io/installation">
+    The package manager used by this project.
+  </Card>
+  <Card title="Git" icon="git-alt" href="https://git-scm.com/downloads">
+    Required to clone the repository.
+  </Card>
+  <Card title="MongoDB" icon="database" href="https://www.mongodb.com/try/download/community">
+    Used as the primary database.
+  </Card>
+</CardGroup>
+
+<Warning>
+  Node.js v22.x is not compatible with Lantern. Use v21.x.
+</Warning>
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/discordplace/lantern.git
+    cd lantern
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    pnpm install
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Copy `.env.example` to `.env` and fill in the required values:
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    ```env
+    DISCORD_BOT_TOKEN=''
+    MONGODB_URI=''
+    MONGODB_NAME=''
+    KV_TOKEN_ENCRYPTION_SECRET=''
+    ```
+
+    | Variable | Description |
+    |----------|-------------|
+    | `DISCORD_BOT_TOKEN` | Your Discord bot's token from the [Discord Developer Portal](https://discord.com/developers/applications). |
+    | `MONGODB_URI` | Connection string for your MongoDB instance (e.g. `mongodb://localhost:27017`). |
+    | `MONGODB_NAME` | The name of the MongoDB database to use. |
+    | `KV_TOKEN_ENCRYPTION_SECRET` | A 256-bit secret used to encrypt KV storage tokens. Generate one with a tool like [this](https://asecuritysite.com/encryption/plain). |
+
+    <Warning>
+      Keep `KV_TOKEN_ENCRYPTION_SECRET` secure. It encrypts every user's KV storage token. Changing it after tokens have been issued will invalidate all existing tokens.
+    </Warning>
+  </Step>
+
+  <Step title="Configure config.toml">
+    Open `src/config.toml` (copy from `src/example.config.toml` if it doesn't exist) and set the required values:
+
+    ```toml
+    base_guild_id = 'your_discord_server_id'
+
+    [server]
+    port = 8000
+    ```
+
+    | Field | Description |
+    |-------|-------------|
+    | `base_guild_id` | The ID of the Discord server Lantern will monitor. Only members of this server are tracked. |
+    | `server.port` | The HTTP port Lantern listens on. |
+
+    <Tip>
+      To find your Discord server's ID, enable Developer Mode in Discord settings, then right-click your server icon and select **Copy Server ID**.
+    </Tip>
+  </Step>
+
+  <Step title="Enable required bot intents">
+    In the [Discord Developer Portal](https://discord.com/developers/applications), open your application, go to **Bot**, and enable:
+
+    - **Presence Intent** — required to receive presence and activity updates.
+    - **Server Members Intent** — required to track who is in the server.
+
+    <Warning>
+      Without these intents, Lantern cannot receive presence updates and the bot will not function correctly.
+    </Warning>
+  </Step>
+
+  <Step title="Register bot commands">
+    Register the bot's slash commands with Discord:
+
+    ```bash
+    npm run register:commands
+    ```
+
+    This only needs to be run once, or again after you add new commands. To remove all registered commands:
+
+    ```bash
+    npm run unregister:commands
+    ```
+  </Step>
+
+  <Step title="Start the server">
+    Build the app and start the server:
+
+    ```bash
+    pnpm start
+    ```
+
+    The server starts on the port you configured in `config.toml` (default `8000`). Once running:
+
+    - REST API: `http://localhost:8000/api/v1/`
+    - WebSocket: `ws://localhost:8000/socket`
+    - API docs: `http://localhost:8000/docs`
+  </Step>
+</Steps>
+
+## Production deployment
+
+<Note>
+  For production use, connect your domain to Cloudflare. Without Cloudflare, the server cannot determine visitor IP addresses and will log `unknown` instead.
+</Note>
+
+For a typical production setup:
+
+1. Run Lantern behind a reverse proxy (nginx, Caddy, or Cloudflare Tunnel).
+2. Point your domain's DNS to Cloudflare and proxy traffic through Cloudflare to your server.
+3. Use a process manager like [PM2](https://pm2.keymetrics.io/) to keep Lantern running.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="The bot is not receiving presence updates">
+    Make sure both **Presence Intent** and **Server Members Intent** are enabled in the Discord Developer Portal under your application's **Bot** settings. After enabling them, restart the server.
+  </Accordion>
+  <Accordion title="MongoDB connection errors">
+    Verify that `MONGODB_URI` in your `.env` file is correct and that your MongoDB instance is running and reachable from the host running Lantern.
+  </Accordion>
+  <Accordion title="KV token errors after changing the encryption secret">
+    `KV_TOKEN_ENCRYPTION_SECRET` must stay the same after initial setup. Changing it will make all existing tokens unreadable. If you must rotate the secret, ask all users to regenerate their tokens with `/storage create token`.
+  </Accordion>
+  <Accordion title="Server starts but no users are tracked">
+    Confirm that `base_guild_id` in `config.toml` matches the ID of the server your bot is in. Only members of that specific server are monitored.
+  </Accordion>
+</AccordionGroup>

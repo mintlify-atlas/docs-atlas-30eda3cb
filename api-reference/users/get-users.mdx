@@ -1,0 +1,416 @@
+---
+title: 'Get multiple users'
+description: 'Retrieve presence data for multiple Discord users'
+---
+
+<Note>
+  Users must be monitored by Lantern (i.e., members of the Lantern Discord server) before they can be retrieved through this endpoint.
+</Note>
+
+## Endpoint
+
+```
+GET https://lantern.rest/api/v1/users
+```
+
+## Query parameters
+
+<ParamField query="user_ids" type="string[]" required>
+  An array of Discord user IDs to fetch. Pass this parameter multiple times to request more than one user.
+
+  Constraints:
+  - Each ID must be a string of **17–19 digits**
+  - No duplicate IDs
+  - Maximum of **50** IDs per request
+
+  Example: `?user_ids=123456789012345678&user_ids=234567890123456789`
+</ParamField>
+
+## Request examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  "https://lantern.rest/api/v1/users?user_ids=123456789012345678&user_ids=234567890123456789"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://lantern.rest/api/v1/users?user_ids=123456789012345678&user_ids=234567890123456789'
+);
+const users = await response.json();
+console.log(users);
+```
+
+</CodeGroup>
+
+## Response
+
+Returns an array of user presence objects. If some requested users are not monitored, they are silently omitted from the results. A `404` is returned only when **none** of the requested users are monitored.
+
+### Response fields
+
+<ResponseField name="[]\ " type="object[]">
+  Array of user presence objects.
+
+  <Expandable title="User object properties">
+    <ResponseField name="metadata" type="object">
+      User account metadata from Discord.
+
+      <Expandable title="metadata properties">
+        <ResponseField name="id" type="string">
+          The Discord user's snowflake ID.
+        </ResponseField>
+        <ResponseField name="username" type="string">
+          The user's Discord username.
+        </ResponseField>
+        <ResponseField name="discriminator" type="string">
+          The user's discriminator. `"0"` for users on the new username system.
+        </ResponseField>
+        <ResponseField name="global_name" type="string">
+          The user's display name, if set.
+        </ResponseField>
+        <ResponseField name="avatar" type="string">
+          The avatar hash from Discord's CDN.
+        </ResponseField>
+        <ResponseField name="avatar_url" type="string">
+          Full URL to the user's avatar on Discord's CDN.
+        </ResponseField>
+        <ResponseField name="display_avatar_url" type="string">
+          Full URL to the user's currently displayed avatar (may differ from `avatar_url` when a guild-specific avatar is active).
+        </ResponseField>
+        <ResponseField name="bot" type="boolean">
+          Whether the user is a bot account.
+        </ResponseField>
+        <ResponseField name="flags" type="object">
+          The user's Discord flags.
+
+          <Expandable title="flags properties">
+            <ResponseField name="human_readable" type="string[]">
+              Array of human-readable flag names, e.g. `["Staff", "HypeSquad"]`.
+            </ResponseField>
+            <ResponseField name="bitfield" type="integer">
+              Raw integer bitfield of the user's flags.
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+        <ResponseField name="monitoring_since" type="object">
+          The date this user joined the Lantern server (which is when monitoring began).
+
+          <Expandable title="monitoring_since properties">
+            <ResponseField name="unix" type="integer">
+              Unix timestamp in seconds.
+            </ResponseField>
+            <ResponseField name="raw" type="string">
+              ISO 8601 date string.
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="active_platforms" type="object">
+      The user's current presence across Discord clients and Spotify.
+
+      <Expandable title="active_platforms properties">
+        <ResponseField name="desktop" type="string">
+          Desktop client status. One of `online`, `idle`, `dnd`, or `offline`.
+        </ResponseField>
+        <ResponseField name="mobile" type="string">
+          Mobile client status. One of `online`, `idle`, `dnd`, or `offline`.
+        </ResponseField>
+        <ResponseField name="web" type="string">
+          Web client status. One of `online`, `idle`, `dnd`, or `offline`.
+        </ResponseField>
+        <ResponseField name="spotify" type="object | null">
+          Currently playing Spotify track, or `null` if not listening.
+
+          <Expandable title="spotify properties">
+            <ResponseField name="track_id" type="string">
+              Spotify track ID.
+            </ResponseField>
+            <ResponseField name="song" type="string">
+              Track title.
+            </ResponseField>
+            <ResponseField name="artist" type="string | string[]">
+              Artist name(s). A string for single-artist tracks; an array of strings when the track has multiple artists separated by `; ` in Discord's activity state.
+            </ResponseField>
+            <ResponseField name="album" type="string">
+              Album name.
+            </ResponseField>
+            <ResponseField name="album_cover" type="string">
+              URL to the album cover image.
+            </ResponseField>
+            <ResponseField name="start_time" type="object">
+              When playback started.
+
+              <Expandable title="start_time properties">
+                <ResponseField name="unix" type="integer">
+                  Unix timestamp in seconds.
+                </ResponseField>
+                <ResponseField name="raw" type="string">
+                  ISO 8601 date string.
+                </ResponseField>
+              </Expandable>
+            </ResponseField>
+            <ResponseField name="end_time" type="object">
+              When the track ends.
+
+              <Expandable title="end_time properties">
+                <ResponseField name="unix" type="integer">
+                  Unix timestamp in seconds.
+                </ResponseField>
+                <ResponseField name="raw" type="string">
+                  ISO 8601 date string.
+                </ResponseField>
+              </Expandable>
+            </ResponseField>
+            <ResponseField name="time" type="object">
+              Human-readable playback position.
+
+              <Expandable title="time properties">
+                <ResponseField name="current_human_readable" type="string">
+                  Current playback position formatted as `MM:SS`.
+                </ResponseField>
+                <ResponseField name="end_human_readable" type="string">
+                  Track duration formatted as `MM:SS`.
+                </ResponseField>
+              </Expandable>
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="activities" type="object[]">
+      Array of the user's current Discord activities.
+
+      <Expandable title="activity properties">
+        <ResponseField name="name" type="string">
+          Activity name, e.g. the application or game name, or `"Custom Status"` for type 4.
+        </ResponseField>
+        <ResponseField name="type" type="integer">
+          Activity type as a Discord ActivityType integer. Common values: `0` (Playing), `1` (Streaming), `2` (Listening), `3` (Watching), `4` (Custom Status), `5` (Competing).
+        </ResponseField>
+        <ResponseField name="state" type="string | null">
+          Current state text shown on the activity.
+        </ResponseField>
+        <ResponseField name="details" type="string | null">
+          Details text shown on the activity.
+        </ResponseField>
+        <ResponseField name="application_id" type="string | null">
+          Discord application ID associated with the activity.
+        </ResponseField>
+        <ResponseField name="created_at" type="integer">
+          Unix timestamp in milliseconds when the activity started.
+        </ResponseField>
+        <ResponseField name="assets" type="object | null">
+          Images associated with the activity.
+
+          <Expandable title="assets properties">
+            <ResponseField name="large_image" type="object | null">
+              Large activity image.
+
+              <Expandable title="large_image properties">
+                <ResponseField name="hash" type="string">
+                  Image hash.
+                </ResponseField>
+                <ResponseField name="image_url" type="string">
+                  Full URL to the image.
+                </ResponseField>
+                <ResponseField name="text" type="string | null">
+                  Tooltip text shown on hover.
+                </ResponseField>
+              </Expandable>
+            </ResponseField>
+            <ResponseField name="small_image" type="object | null">
+              Small activity image (usually shown as an overlay icon).
+
+              <Expandable title="small_image properties">
+                <ResponseField name="hash" type="string">
+                  Image hash.
+                </ResponseField>
+                <ResponseField name="image_url" type="string">
+                  Full URL to the image.
+                </ResponseField>
+                <ResponseField name="text" type="string | null">
+                  Tooltip text shown on hover.
+                </ResponseField>
+              </Expandable>
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+        <ResponseField name="timestamps" type="object | null">
+          Start and end timestamps for the activity.
+
+          <Expandable title="timestamps properties">
+            <ResponseField name="start_time" type="object | null">
+              When the activity started.
+
+              <Expandable title="start_time properties">
+                <ResponseField name="unix" type="integer">
+                  Unix timestamp in seconds.
+                </ResponseField>
+                <ResponseField name="raw" type="string">
+                  ISO 8601 date string.
+                </ResponseField>
+              </Expandable>
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="storage" type="object">
+      Key-value pairs stored for this user via the KV Storage API. Returns an empty object if no storage is set.
+    </ResponseField>
+
+    <ResponseField name="server_tag" type="object | null">
+      The user's active server tag on the Lantern Discord server, or `null` if none.
+
+      <Expandable title="server_tag properties">
+        <ResponseField name="guild_id" type="string">
+          ID of the guild the tag belongs to.
+        </ResponseField>
+        <ResponseField name="name" type="string">
+          Tag display name.
+        </ResponseField>
+        <ResponseField name="icon_url" type="string">
+          URL to the guild tag badge image.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="status" type="string">
+      The user's overall presence status. One of `online`, `idle`, `dnd`, or `offline`.
+    </ResponseField>
+
+    <ResponseField name="last_seen_at" type="object">
+      The last time the user was seen online. Always present as an object. When the user is currently online or the time is unavailable, both inner fields are `null`.
+
+      <Expandable title="last_seen_at properties">
+        <ResponseField name="unix" type="integer | null">
+          Unix timestamp in seconds when the user was last seen, or `null` if online or unavailable.
+        </ResponseField>
+        <ResponseField name="raw" type="string | null">
+          ISO 8601 date string when the user was last seen, or `null` if online or unavailable.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error responses
+
+<Tabs>
+  <Tab title="400 Bad Request">
+    Returned when the `user_ids` query parameter is missing or invalid.
+
+    | Condition | Error message |
+    |-----------|---------------|
+    | `user_ids` not provided | `user_ids is required.` |
+    | `user_ids` is not an array | `user_ids must be an array.` |
+    | An ID is not 17–19 digits | `user_ids must be an array of strings with 17-19 characters long.` |
+    | Duplicate IDs in the array | `user_ids must not contain duplicates.` |
+    | More than 50 IDs provided | `You can only request up to {max} users at once.` |
+  </Tab>
+  <Tab title="404 Not Found">
+    Returned when none of the requested users are monitored by Lantern.
+
+    ```json
+    {
+      "error": "Users you requested are not monitored by Lantern."
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Example response
+
+```json
+[
+  {
+    "metadata": {
+      "id": "123456789012345678",
+      "username": "example",
+      "discriminator": "0",
+      "global_name": "example",
+      "avatar": "abcdef1234567890",
+      "avatar_url": "https://cdn.discordapp.com/avatars/123456789012345678/123456789012345678.webp",
+      "display_avatar_url": "https://cdn.discordapp.com/avatars/123456789012345678/123456789012345678.webp",
+      "bot": false,
+      "flags": {
+        "human_readable": ["Staff"],
+        "bitfield": 1
+      },
+      "monitoring_since": {
+        "unix": 1620000000,
+        "raw": "2021-05-03T00:00:00.000Z"
+      }
+    },
+    "active_platforms": {
+      "desktop": "online",
+      "mobile": "offline",
+      "web": "offline",
+      "spotify": {
+        "track_id": "abcdef1234567890",
+        "song": "example",
+        "artist": "example",
+        "album": "example",
+        "album_cover": "https://i.scdn.co/image/abcdef1234567890",
+        "start_time": {
+          "unix": 1620000000,
+          "raw": "2021-05-03T00:00:00.000Z"
+        },
+        "end_time": {
+          "unix": 1620000000,
+          "raw": "2021-05-03T00:00:00.000Z"
+        },
+        "time": {
+          "current_human_readable": "00:00",
+          "end_human_readable": "00:00"
+        }
+      }
+    },
+    "activities": [
+      {
+        "name": "example",
+        "type": 0,
+        "state": "example",
+        "details": "example",
+        "application_id": "123456789012345678",
+        "created_at": 1620000000,
+        "assets": {
+          "large_image": {
+            "hash": "abcdef1234567890",
+            "image_url": "https://cdn.discordapp.com/app-assets/123456789012345678/abcdef1234567890.png",
+            "text": "example"
+          },
+          "small_image": {
+            "hash": "abcdef1234567890",
+            "image_url": "https://cdn.discordapp.com/app-assets/123456789012345678/abcdef1234567890.png",
+            "text": "example"
+          }
+        },
+        "timestamps": {
+          "start_time": {
+            "unix": 1620000000,
+            "raw": "2021-05-03T00:00:00.000Z"
+          }
+        }
+      }
+    ],
+    "storage": {
+      "key": "value"
+    },
+    "server_tag": {
+      "guild_id": "987654321098765432",
+      "name": "GGEZ",
+      "icon_url": "https://cdn.discordapp.com/guild-tag-badges/1234567890123456789/abcdef1234567890.webp"
+    },
+    "status": "online",
+    "last_seen_at": { "unix": null, "raw": null }
+  }
+]
+```
